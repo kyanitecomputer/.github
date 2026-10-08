@@ -17,6 +17,7 @@ if this turns into a serious project eventually.
 | [vein](https://github.com/kyanitecomputer/vein) | Bare-metal switch OS most in Go | Go (TamaGo) |
 | [core](https://github.com/kyanitecomputer/core) | Shared device libs: supervision, NATS bus, telemetry, FSM, auth, config, web serving, bla bla bla | Go |
 | [scree](https://github.com/kyanitecomputer/scree) | Embedded filesystem in Go cause fat32 doesn't cut it | Go |
+| [redfish](https://github.com/kyanitecomputer/redfish) | DMTF Redfish server library generated from CSDL, without reflection | Go |
 | [schema](https://github.com/kyanitecomputer/schema) | Shared API and message schema for the stack | Protobuf |
 | [facet](https://github.com/kyanitecomputer/facet) | Management web UI for both cairn and vein | TypeScript (SvelteKit + Tauri) |
 | [embedded-go-hal](https://github.com/kyanitecomputer/embedded-go-hal) | Dependency-free Go HAL interface definitions (`src.kyanite.computer/embedded-go-hal`) | Go |
