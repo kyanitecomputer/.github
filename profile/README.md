@@ -17,11 +17,13 @@ if this turns into a serious project eventually.
 | [vein](https://github.com/kyanitecomputer/vein) | Bare-metal switch OS most in Go | Go (TamaGo) |
 | [core](https://github.com/kyanitecomputer/core) | Shared device libs: supervision, NATS bus, telemetry, FSM, auth, config, web serving, bla bla bla | Go |
 | [scree](https://github.com/kyanitecomputer/scree) | Embedded filesystem in Go cause fat32 doesn't cut it | Go |
+| [redfish](https://github.com/kyanitecomputer/redfish) | DMTF Redfish server library generated from CSDL, without reflection | Go |
+| [dmtf](https://github.com/kyanitecomputer/dmtf) | DMTF binary management protocols (MCTP, NC-SI, PLDM, SPDM) without dependencies | Go |
 | [schema](https://github.com/kyanitecomputer/schema) | Shared API and message schema for the stack | Protobuf |
 | [facet](https://github.com/kyanitecomputer/facet) | Management web UI for both cairn and vein | TypeScript (SvelteKit + Tauri) |
 | [embedded-go-hal](https://github.com/kyanitecomputer/embedded-go-hal) | Dependency-free Go HAL interface definitions (`src.kyanite.computer/embedded-go-hal`) | Go |
 | [aspeed-go](https://github.com/kyanitecomputer/aspeed-go) | ASPEED HAL drivers in Go | Go (TamaGo) |
-| [aspeed-data](https://github.com/kyanitecomputer/aspeed-data) | ASPEED register data and pac | Go |
+| [aspeed-data](https://github.com/kyanitecomputer/aspeed-data) | ASPEED register data and pac | Rust |
 | [aspeed-rs](https://github.com/kyanitecomputer/aspeed-rs) | ASPEED HAL crates in Rust | Rust (Embassy) |
 | [mcu-runtime](https://github.com/kyanitecomputer/mcu-runtime) | BootMCU / Root-of-Trust firmware for smaller (auxiliary) cores | Rust (Embassy) |
 | [aspeed-cf-runtime](https://github.com/kyanitecomputer/aspeed-cf-runtime) | SDK/runtime for the ASPEED ColdFireV1 coprocessor | C |
