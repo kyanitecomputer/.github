@@ -23,7 +23,7 @@ if this turns into a serious project eventually.
 | [facet](https://github.com/kyanitecomputer/facet) | Management web UI for both cairn and vein | TypeScript (SvelteKit + Tauri) |
 | [embedded-go-hal](https://github.com/kyanitecomputer/embedded-go-hal) | Dependency-free Go HAL interface definitions (`src.kyanite.computer/embedded-go-hal`) | Go |
 | [aspeed-go](https://github.com/kyanitecomputer/aspeed-go) | ASPEED HAL drivers in Go | Go (TamaGo) |
-| [aspeed-data](https://github.com/kyanitecomputer/aspeed-data) | ASPEED register data and pac | Go |
+| [aspeed-data](https://github.com/kyanitecomputer/aspeed-data) | ASPEED register data and pac | Rust |
 | [aspeed-rs](https://github.com/kyanitecomputer/aspeed-rs) | ASPEED HAL crates in Rust | Rust (Embassy) |
 | [mcu-runtime](https://github.com/kyanitecomputer/mcu-runtime) | BootMCU / Root-of-Trust firmware for smaller (auxiliary) cores | Rust (Embassy) |
 | [aspeed-cf-runtime](https://github.com/kyanitecomputer/aspeed-cf-runtime) | SDK/runtime for the ASPEED ColdFireV1 coprocessor | C |
