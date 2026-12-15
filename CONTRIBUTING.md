@@ -28,6 +28,9 @@ Language-specific tooling (also invoked by the Dagger pipeline):
 - **C:** `cppcheck` and the host unit tests (`make check`)
 - **Web:** `biome check`, build, and Playwright end-to-end tests
 
+How tests are written and run, and the helpers to use, is in the
+[testing guide](TESTING.md).
+
 ## Commits
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/):
@@ -65,7 +68,7 @@ New source files should carry an SPDX header, for example:
 ## Pull requests
 
 1. Fork and branch from the default branch.
-2. Make your change; add or update tests.
+2. Make your change; add or update tests (see the [testing guide](TESTING.md)).
 3. Ensure `dagger call check` passes locally.
 4. Sign off your commits (DCO) and use Conventional Commit messages.
 5. Open the PR, describe the change, and link any related issues.
