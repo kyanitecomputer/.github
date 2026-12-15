@@ -1,0 +1,21 @@
+name: Approve
+
+# Bot approval for this repository's own PRs once CI passed.
+# workflow_run only fires for workflows on the default branch.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  approve:
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: write
+      statuses: read
+    uses: ./.github/workflows/approve.yml
