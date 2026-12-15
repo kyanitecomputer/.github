@@ -71,3 +71,9 @@ New source files should carry an SPDX header, for example:
 5. Open the PR, describe the change, and link any related issues.
 
 A maintainer will review. Thanks for contributing!
+
+`main` needs one approving review. While the project has a single maintainer,
+the github-actions bot approves a maintainer's own PRs once every check on the
+head commit passed and no reviewer asked for changes (`approve.yml`); a new
+push dismisses that approval until CI passes again. PRs from anyone else need
+a maintainer's review.

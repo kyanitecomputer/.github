@@ -1,0 +1,5 @@
+{
+  "name": "Approve",
+  "description": "Approve maintainer PRs with the github-actions bot once every check passed.",
+  "filePatterns": [".github/workflows/ci.ya?ml$"]
+}

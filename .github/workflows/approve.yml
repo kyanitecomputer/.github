@@ -1,0 +1,105 @@
+name: Approve
+
+# Reusable bot approval for repositories whose rulesets require one approving
+# review. Call it from a workflow_run trigger on the repository's CI workflow:
+# when every check on the PR head passed, the PR is from a maintainer on a
+# branch of the same repository and no reviewer requested changes, the
+# github-actions bot approves that head commit. Rulesets dismiss the approval
+# on the next push, so it always covers the commit CI tested.
+#
+# The repository (or org) must allow GitHub Actions to approve pull requests.
+
+on:
+  workflow_call:
+    inputs:
+      maintainers:
+        description: Space-separated logins whose PRs may be approved
+        type: string
+        default: MDr164
+      ignore-checks:
+        description: Space-separated check names that do not gate approval (advisory reviews)
+        type: string
+        default: CodeRabbit
+
+permissions:
+  contents: read
+
+jobs:
+  approve:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: write
+      statuses: read
+    steps:
+      - name: Approve the PR head if every check passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MAINTAINERS: ${{ inputs.maintainers }}
+          IGNORE: ${{ inputs.ignore-checks }}
+        run: |
+          set -euo pipefail
+          if [ "$HEAD_REPO" != "$REPO" ]; then
+            echo "head is in $HEAD_REPO, not approving fork PRs"
+            exit 0
+          fi
+          ignore=$(jq -cn --arg s "$IGNORE" '$s | split(" ") | map(select(length > 0))')
+
+          # Every check run and status on the head, except our own run and the
+          # advisory ones, must have finished green.
+          pending=$(gh api --paginate "repos/$REPO/commits/$HEAD_SHA/check-runs" --jq '.check_runs[]' |
+            jq -r --arg run "$RUN_URL" --argjson ignore "$ignore" '
+              select((.html_url // "") | startswith($run) | not)
+              | select(.name as $n | $ignore | index($n) | not)
+              | select(.status != "completed" or (.conclusion as $c | ["success", "neutral", "skipped"] | index($c) | not))
+              | "\(.name): \(.status) \(.conclusion)"')
+          pending+=$(gh api "repos/$REPO/commits/$HEAD_SHA/status" --jq '.statuses[]' |
+            jq -r --argjson ignore "$ignore" '
+              select(.context as $n | $ignore | index($n) | not)
+              | select(.state != "success")
+              | "\(.context): \(.state)"')
+          if [ -n "$pending" ]; then
+            echo "not all checks passed on $HEAD_SHA:"
+            echo "$pending"
+            exit 0
+          fi
+
+          for pr in $(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" --jq '.[] | select(.state == "open") | .number'); do
+            info=$(gh api "repos/$REPO/pulls/$pr")
+            author=$(jq -r .user.login <<<"$info")
+            if [ "$(jq -r .head.sha <<<"$info")" != "$HEAD_SHA" ]; then
+              echo "#$pr: head moved on, skipping"
+              continue
+            fi
+            if ! grep -qwF -- "$author" <<<"$MAINTAINERS"; then
+              echo "#$pr: $author is not a maintainer, skipping"
+              continue
+            fi
+            if [ "$(jq -r .draft <<<"$info")" = true ]; then
+              echo "#$pr: draft, skipping"
+              continue
+            fi
+            # Latest review state per reviewer.
+            reviews=$(gh api --paginate "repos/$REPO/pulls/$pr/reviews" \
+              --jq '[.[] | select(.state != "COMMENTED")] | group_by(.user.login) | map(max_by(.submitted_at)) | .[]
+                    | "\(.user.login) \(.state) \(.commit_id)"')
+            if grep -q " CHANGES_REQUESTED " <<<"$reviews"; then
+              echo "#$pr: changes requested, skipping"
+              continue
+            fi
+            if grep -q "^github-actions\[bot\] APPROVED $HEAD_SHA$" <<<"$reviews"; then
+              echo "#$pr: already approved at $HEAD_SHA"
+              continue
+            fi
+            gh pr review "$pr" --repo "$REPO" --approve --body "All checks passed on $HEAD_SHA."
+            echo "#$pr: approved"
+          done
