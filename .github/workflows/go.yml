@@ -1,0 +1,107 @@
+name: Go
+
+# Reusable CI for Go modules that build on their own (GOWORK=off): formatting,
+# go fix, vet for the host, 386 and 32-bit arm, tests with -race and -shuffle,
+# and the tests again under GOARCH=386. Fuzz seed corpora run as part of
+# go test. TamaGo builds need the forks and stay in each repository's Dagger
+# module.
+#
+# Call it from the repository's CI workflow:
+#
+#   jobs:
+#     go:
+#       uses: kyanitecomputer/.github/.github/workflows/go.yml@<sha>
+#       with:
+#         gostmt: true
+
+on:
+  workflow_call:
+    inputs:
+      go-version:
+        description: Go version for actions/setup-go
+        type: string
+        default: "1.27.x"
+      working-directory:
+        description: Directory holding go.mod
+        type: string
+        default: "."
+      gostmt:
+        description: >-
+          Reject goroutines started outside supervise
+          (src.kyanite.computer/core/cmd/gostmt at the version go.mod requires,
+          allowlist .gostmt-allow)
+        type: boolean
+        default: false
+      test-386:
+        description: Run the tests under GOARCH=386 too (off for host-only modules such as Hegel tests)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  GOWORK: "off"
+  GOTOOLCHAIN: local
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ inputs.go-version }}
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+
+      - name: gofmt
+        run: |
+          files=$(gofmt -l .)
+          if [ -n "$files" ]; then
+            echo "$files"
+            exit 1
+          fi
+
+      - name: go fix
+        run: go fix -diff ./...
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go vet (386)
+        run: GOARCH=386 go vet ./...
+
+      - name: go vet (arm)
+        run: GOARCH=arm GOARM=5 go vet ./...
+
+      - name: gostmt
+        if: inputs.gostmt
+        run: go run src.kyanite.computer/core/cmd/gostmt -allow .gostmt-allow ./...
+
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ inputs.go-version }}
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+
+      - name: go test
+        run: go test -race -shuffle=on ./...
+
+      - name: go test (386)
+        if: inputs.test-386
+        run: GOARCH=386 go test -shuffle=on ./...
