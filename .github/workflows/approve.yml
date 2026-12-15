@@ -56,9 +56,12 @@ jobs:
 
           # Every check run and status on the head, except our own run and the
           # advisory ones, must have finished green.
+          # A rerun or a cancelled duplicate leaves several runs of one check
+          # on the same commit; only the newest of each counts.
           pending=$(gh api --paginate "repos/$REPO/commits/$HEAD_SHA/check-runs" --jq '.check_runs[]' |
-            jq -r --arg run "$RUN_URL" --argjson ignore "$ignore" '
-              select((.html_url // "") | startswith($run) | not)
+            jq -rs --arg run "$RUN_URL" --argjson ignore "$ignore" '
+              map(select((.html_url // "") | startswith($run) | not))
+              | group_by([.app.id, .name]) | map(max_by(.id)) | .[]
               | select(.name as $n | $ignore | index($n) | not)
               | select(.status != "completed" or (.conclusion as $c | ["success", "neutral", "skipped"] | index($c) | not))
               | "\(.name): \(.status) \(.conclusion)"')
