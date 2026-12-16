@@ -14,5 +14,6 @@
 - [ ] Commits are signed off (`git commit -s`, DCO)
 - [ ] New source files carry an SPDX header (`Apache-2.0 OR MIT`)
 - [ ] Tests added or updated
+- [ ] Comments near changed code still match it (see [Comments](https://github.com/kyanitecomputer/.github/blob/main/CONTRIBUTING.md#comments))
 - [ ] `dagger call check` passes locally
 - [ ] Documentation updated if behavior changed

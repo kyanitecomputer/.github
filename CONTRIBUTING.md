@@ -23,13 +23,52 @@ dagger call check      # lint + test + build (see the repo's dagger.json for fun
 
 Language-specific tooling (also invoked by the Dagger pipeline):
 
-- **Go:** `gofmt`, `go vet`, `golangci-lint`, `go test ./...`
+- **Go:** `gofmt`, `go vet`, `golangci-lint`, `go test ./...`. CI runs them
+  from the reusable [Go workflow](.github/workflows/go.yml), which lints with
+  the shared [golangci.yml](golangci.yml) unless the repository has its own
+  `.golangci.yml`, and checks comments with `commentcheck` (see below).
 - **Rust:** `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`
 - **C:** `cppcheck` and the host unit tests (`make check`)
 - **Web:** `biome check`, build, and Playwright end-to-end tests
 
 How tests are written and run, and the helpers to use, is in the
 [testing guide](TESTING.md).
+
+## Comments
+
+Code says what it does; a comment says what the code cannot. A comment that is
+wrong is worse than none, so every comment is a liability to keep in step with
+the code, and the fewer there are, the fewer go stale.
+
+- **Say why, not what.** Explain a reason, an invariant, a hardware quirk or a
+  trap that the next reader would not see. If a comment restates the next
+  line, delete it, or rename things until the code says it.
+- **Doc comments are godoc.** Every exported name has one, and its first
+  sentence starts with that name and ends in a period (`// Server serves ...`).
+  Describe the contract: what callers may rely on, what they must provide,
+  what happens on error, and who owns what. Not how it is implemented.
+- **Inline comments are short.** At most three lines inside a function body.
+  If it takes more, the explanation belongs in the doc comment, in a named
+  helper, or in a design document that the comment links to.
+- **Cite hardware facts.** A register quirk, an ordering requirement or a timing
+  rule names its source: the datasheet section, the erratum or the commit that
+  found it. A table copied from a datasheet is the one case for a long inline
+  comment; mark it `//commentcheck:ok <reason>`.
+- **Change comments with the code.** A change that makes a nearby comment untrue
+  fixes or deletes the comment in the same commit. Reviewers check this.
+- **No commented-out code.** Git remembers it.
+- **No narration.** No `// Step 1: ...`, no change history (`// now uses X`,
+  `// added for Y`) and no plans. The commit message is where history goes.
+- **TODOs name an issue.** `TODO(#123)`, `TODO(owner/repo#123)` or
+  `TODO(https://...)`. Without an issue it is a wish, not a task; open the
+  issue or drop the note.
+
+In Go repositories CI enforces what a tool can: `golangci-lint` checks the
+form of doc comments, the full stop, spelling, duplicated words, commented-out
+code and `//nolint` directives (which must name the linter and say why), and
+`commentcheck` the length limit and the issue on every TODO. Whether a comment
+is still true, and whether it earns its place, is for the author and the
+reviewer.
 
 ## Commits
 
