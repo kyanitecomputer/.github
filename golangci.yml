@@ -1,0 +1,118 @@
+# Shared golangci-lint configuration for Kyanite's Go repositories.
+#
+# .github/workflows/go.yml uses it when a repository enables `lint` and has no
+# .golangci.yml of its own. The set is small on purpose: every linter here
+# finds real bugs or enforces a rule written down in CONTRIBUTING.md. Style
+# linters that only measure length or count lines (lll, funlen, wsl, varnamelen,
+# gochecknoglobals, exhaustruct, ...) stay off.
+version: "2"
+
+run:
+  tests: true
+
+linters:
+  default: none
+  enable:
+    # Bugs the compiler lets through.
+    - govet
+    - errcheck
+    - ineffassign
+    - unused
+    - errorlint # %w and errors.Is/As instead of == and type assertions
+    - usestdlibvars # http.StatusOK, not 200
+
+    # Staticcheck covers SA (bugs), S (simplifications) and ST (naming and the
+    # form of doc comments), so revive is limited to what it does not check.
+    - staticcheck
+
+    # Idiomatic, readable code.
+    - revive
+    - gocritic
+    - intrange # for i := range n
+
+    # Comments.
+    - godot # declaration comments end in a period
+    - misspell
+    - dupword # "the the"
+    - nolintlint # every //nolint names its linter and says why
+
+  settings:
+    staticcheck:
+      checks:
+        - all
+        - -ST1000 # package comments are not required
+        - -QF1001 # De Morgan rewrites are not always clearer
+        - -QF1008 # embedded field selectors are often clearer when spelled out
+
+    errcheck:
+      check-type-assertions: true
+
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment # memory layout, not correctness
+        - shadow # too many legitimate err shadows
+
+    revive:
+      rules:
+        # Doc comments: every exported name has one in godoc form.
+        - name: exported
+        - name: package-comments
+          disabled: true
+        # Control flow that reads top to bottom.
+        - name: indent-error-flow
+        - name: early-return
+        - name: superfluous-else
+        - name: empty-block
+        - name: unreachable-code
+        # API shape.
+        - name: unexported-return
+        - name: context-as-argument
+        - name: blank-imports
+        - name: dot-imports
+        - name: redefines-builtin-id
+        - name: time-naming
+        - name: errorf
+        - name: increment-decrement
+
+    gocritic:
+      enabled-checks:
+        - commentedOutCode # no code in comments
+        - boolExprSimplify
+        - emptyStringTest
+        - nestingReduce
+        - unnecessaryBlock
+        - yodaStyleExpr
+
+    godot:
+      scope: declarations
+      period: true
+      capital: false
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
+
+  exclusions:
+    generated: lax
+    presets:
+      # Close, Flush, Fprint* and friends: nothing useful to do with the error.
+      - std-error-handling
+    rules:
+      # <-done in a test waits for the goroutine; its error is checked elsewhere.
+      - path: _test\.go
+        text: ^Error return value is not checked$
+        linters: [errcheck]
+
+formatters:
+  enable:
+    - gofmt
+  settings:
+    gofmt:
+      simplify: true
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

@@ -6,6 +6,10 @@ name: Go
 # go test. TamaGo builds need the forks and stay in each repository's Dagger
 # module.
 #
+# Opt-in checks: gostmt, commentcheck and lint (golangci-lint). lint uses the
+# repository's own .golangci.yml if it has one, else golangci.yml from this
+# repository at the same commit as this workflow.
+#
 # Call it from the repository's CI workflow:
 #
 #   jobs:
@@ -13,6 +17,8 @@ name: Go
 #       uses: kyanitecomputer/.github/.github/workflows/go.yml@<sha>
 #       with:
 #         gostmt: true
+#         commentcheck: true
+#         lint: true
 
 on:
   workflow_call:
@@ -32,6 +38,19 @@ on:
           allowlist .gostmt-allow)
         type: boolean
         default: false
+      commentcheck:
+        description: >-
+          Limit comments inside functions to three lines and require an issue
+          on every TODO (src.kyanite.computer/core/cmd/commentcheck at the
+          version go.mod requires)
+        type: boolean
+        default: false
+      lint:
+        description: >-
+          Run golangci-lint with the repository's .golangci.yml, or the
+          shared golangci.yml of this repository if it has none
+        type: boolean
+        default: false
       test-386:
         description: Run the tests under GOARCH=386 too (off for host-only modules such as Hegel tests)
         type: boolean
@@ -43,6 +62,9 @@ permissions:
 env:
   GOWORK: "off"
   GOTOOLCHAIN: local
+  # Built from source and cached: the golangci-lint-action is not on the
+  # organization's allowlist of actions.
+  GOLANGCI_LINT_VERSION: v2.16.0
 
 jobs:
   lint:
@@ -83,6 +105,64 @@ jobs:
       - name: gostmt
         if: inputs.gostmt
         run: go run src.kyanite.computer/core/cmd/gostmt -allow .gostmt-allow ./...
+
+      - name: commentcheck
+        if: inputs.commentcheck
+        run: go run src.kyanite.computer/core/cmd/commentcheck ./...
+
+  golangci-lint:
+    if: inputs.lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        id: go
+        with:
+          go-version: ${{ inputs.go-version }}
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+
+      - name: Fetch the shared configuration
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .kyanite-org
+          sparse-checkout: golangci.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # A binary built with an older Go cannot analyze code that needs a newer
+      # one, so the Go version is part of the key.
+      - name: Cache golangci-lint
+        id: tool
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/kyanite-tools
+          key: golangci-lint-${{ env.GOLANGCI_LINT_VERSION }}-${{ runner.os }}-go${{ steps.go.outputs.go-version }}
+
+      - name: Build golangci-lint
+        if: steps.tool.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          GOBIN="$HOME/.cache/kyanite-tools" go install \
+            "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$GOLANGCI_LINT_VERSION"
+
+      - name: golangci-lint
+        env:
+          SHARED_CONFIG: ${{ github.workspace }}/.kyanite-org/golangci.yml
+        run: |
+          golangci-lint() { "$HOME/.cache/kyanite-tools/golangci-lint" "$@"; }
+          config=()
+          if [ -z "$(golangci-lint config path 2>/dev/null)" ]; then
+            config=(--config "$SHARED_CONFIG")
+          fi
+          golangci-lint run "${config[@]}" ./...
 
   test:
     runs-on: ubuntu-latest
