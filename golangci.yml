@@ -84,6 +84,10 @@ linters:
         - unnecessaryBlock
         - yodaStyleExpr
 
+    misspell:
+      ignore-rules:
+        - transferer # the Go name for an interface with a Transfer method
+
     godot:
       scope: declarations
       period: true
