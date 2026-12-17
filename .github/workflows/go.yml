@@ -6,9 +6,11 @@ name: Go
 # go test. TamaGo builds need the forks and stay in each repository's Dagger
 # module.
 #
-# Opt-in checks: gostmt, commentcheck and lint (golangci-lint). lint uses the
-# repository's own .golangci.yml if it has one, else golangci.yml from this
-# repository at the same commit as this workflow.
+# Opt-in checks: gostmt, commentcheck and lint (golangci-lint). The tools live
+# in this repository (tools/, golangci.yml) and are taken from the same commit
+# as this workflow, so the workflow ref pins their version and a caller needs
+# no go.mod entry for them. lint uses the caller's own .golangci.yml if it has
+# one, else the shared golangci.yml.
 #
 # Call it from the repository's CI workflow:
 #
@@ -33,16 +35,14 @@ on:
         default: "."
       gostmt:
         description: >-
-          Reject goroutines started outside supervise
-          (src.kyanite.computer/core/cmd/gostmt at the version go.mod requires,
-          allowlist .gostmt-allow)
+          Reject goroutines started outside supervise (tools/cmd/gostmt of this
+          repository, allowlist .gostmt-allow)
         type: boolean
         default: false
       commentcheck:
         description: >-
           Limit comments inside functions to three lines and require an issue
-          on every TODO (src.kyanite.computer/core/cmd/commentcheck at the
-          version go.mod requires)
+          on every TODO (tools/cmd/commentcheck of this repository)
         type: boolean
         default: false
       lint:
@@ -102,13 +102,32 @@ jobs:
       - name: go vet (arm)
         run: GOARCH=arm GOARM=5 go vet ./...
 
+      # After gofmt and vet: gofmt would walk the checkout in .kyanite-org.
+      - name: Fetch the source checkers
+        if: inputs.gostmt || inputs.commentcheck
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .kyanite-org
+          sparse-checkout: tools
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Build the source checkers
+        if: inputs.gostmt || inputs.commentcheck
+        working-directory: ${{ github.workspace }}/.kyanite-org/tools
+        run: go build -o "$RUNNER_TEMP/kyanite-tools/" ./cmd/...
+
       - name: gostmt
         if: inputs.gostmt
-        run: go run src.kyanite.computer/core/cmd/gostmt -allow .gostmt-allow ./...
+        run: |
+          "$RUNNER_TEMP/kyanite-tools/gostmt" -allow .gostmt-allow ./...
 
       - name: commentcheck
         if: inputs.commentcheck
-        run: go run src.kyanite.computer/core/cmd/commentcheck ./...
+        run: |
+          "$RUNNER_TEMP/kyanite-tools/commentcheck" ./...
 
   golangci-lint:
     if: inputs.lint

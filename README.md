@@ -10,6 +10,10 @@ provide its own. Maintain them here once instead of per repo.
 - `profile/README.md` — renders on the organization landing page.
 - `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` — org-wide defaults.
 - `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md` — default templates.
+- `.github/workflows/go.yml` — reusable Go CI; `golangci.yml` is its shared lint
+  configuration and `tools/` (module `kyanite-tools`, stdlib only) holds the
+  `gostmt` and `commentcheck` checkers it runs. Callers pin the workflow by SHA,
+  which pins the tools and the configuration with it.
 
 Per-repository concerns (CI workflows, `CODEOWNERS`, `dependabot.yml`) live in
 each repository, not here.
