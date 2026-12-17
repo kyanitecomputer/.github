@@ -21,12 +21,17 @@ go fix -diff ./...                      # must print nothing
 go vet ./...
 GOARCH=386 go vet ./...
 GOARCH=arm GOARM=5 go vet ./...
-go run src.kyanite.computer/core/cmd/gostmt -allow .gostmt-allow ./...   # where enabled
-go run src.kyanite.computer/core/cmd/commentcheck ./...                  # where enabled
+gostmt -allow .gostmt-allow ./...       # where enabled
+commentcheck ./...                      # where enabled
 golangci-lint run ./...                 # where enabled (v2; shared config: golangci.yml)
 go test -race -shuffle=on ./...
 GOARCH=386 go test -shuffle=on ./...    # 32-bit int and pointers
 ```
+
+`gostmt` and `commentcheck` are small stdlib-only programs in [tools/](tools),
+not a published module. Install them from a checkout of this repository:
+`go install ./cmd/...` in `tools/`. CI builds them from the commit that the
+workflow is pinned to.
 
 Fuzz seed corpora run as part of `go test`. Builds for `GOOS=tamago` need the
 TamaGo forks and run through each repository's Dagger module
