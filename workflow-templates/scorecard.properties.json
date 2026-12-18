@@ -1,0 +1,5 @@
+{
+  "name": "Scorecard",
+  "description": "OpenSSF Scorecard of the repository, published to scorecard.dev.",
+  "categories": ["Go", "Rust"]
+}
