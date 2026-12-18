@@ -1,0 +1,73 @@
+name: CodeQL
+
+# Reusable CodeQL scan for Go modules. Results go to the repository's code
+# scanning alerts. The Go extractor has to watch a build, so build-command
+# builds on the runner for the host; TamaGo-only code behind build tags, which
+# the Dagger builds compile, is not analyzed.
+#
+# Call it from the repository's own workflow, on pull requests as well as on
+# main, so that every commit has a result:
+#
+#   on:
+#     push:
+#       branches: [main]
+#     pull_request:
+#     schedule:
+#       - cron: "41 3 * * 2"
+#   jobs:
+#     codeql:
+#       permissions:
+#         actions: read
+#         contents: read
+#         security-events: write
+#       uses: kyanitecomputer/.github/.github/workflows/codeql.yml@<sha>
+
+on:
+  workflow_call:
+    inputs:
+      go-version:
+        description: Go version for actions/setup-go
+        type: string
+        default: "1.27.x"
+      build-command:
+        description: Shell command that compiles the packages to analyze
+        type: string
+        default: go build ./...
+
+permissions:
+  contents: read
+
+env:
+  GOWORK: "off"
+  GOTOOLCHAIN: local
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ inputs.go-version }}
+          cache: false
+
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: go
+          build-mode: manual
+
+      - name: Build
+        env:
+          BUILD_COMMAND: ${{ inputs.build-command }}
+        run: bash -c "$BUILD_COMMAND"
+
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:go
