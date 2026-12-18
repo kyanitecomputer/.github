@@ -19,7 +19,7 @@ Report privately using either:
 - GitHub's **"Report a vulnerability"** button under the affected repository's
   **Security** tab ([private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability);
   preferred), or
-- email **security@kyanite.computer** for repositories without that button.
+- email **security@kyanite.computer**, for example without a GitHub account.
 
 Please include:
 
@@ -51,8 +51,9 @@ not publish details before the fix is out or the agreed date has passed.
 - Advisories are published as
   [GitHub Security Advisories](https://docs.github.com/en/code-security/security-advisories)
   on the affected repository.
-- GitHub is the CVE Numbering Authority (CNA); it assigns the CVE ID when we
-  publish the advisory.
+- We request CVE IDs from GitHub, the CVE Numbering Authority (CNA), through
+  the advisory; GitHub reviews each request and can reserve the ID before
+  publication.
 - Machine-readable advisories (CSAF, OpenVEX) are planned.
 - Credit is given to reporters who wish to be named. There is no bug-bounty
   program at this time.
