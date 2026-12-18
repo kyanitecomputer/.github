@@ -29,7 +29,9 @@ name: Release
 #   gh attestation verify <file> --repo <owner>/<repo> \
 #     --signer-workflow kyanitecomputer/.github/.github/workflows/release.yml
 #
-# or offline with --bundle provenance.intoto.jsonl from the release.
+# or offline with --bundle provenance.intoto.jsonl from the release plus
+# --custom-trusted-root trusted_root.jsonl, saved beforehand while online with
+# `gh attestation trusted-root > trusted_root.jsonl`.
 #
 # The provenance covers what Dagger fetched at build time only as far as the
 # Dagger function records it (cairn's REVISIONS file lists the source commits).
@@ -129,7 +131,7 @@ jobs:
             sha256sum -c SHA256SUMS
             rm SHA256SUMS
           fi
-          find . -type f -printf '%P\n' | LC_ALL=C sort | xargs -d '\n' sha256sum -- > SHA256SUMS
+          find . -type f ! -name SHA256SUMS -printf '%P\n' | LC_ALL=C sort | xargs -d '\n' sha256sum -- > SHA256SUMS
           cat SHA256SUMS
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -159,7 +161,8 @@ jobs:
           subject-checksums: dist/SHA256SUMS
 
       # One line per bundle, the extension Scorecard's Signed-Releases check
-      # recognizes. `gh attestation verify --bundle` reads it offline.
+      # recognizes. `gh attestation verify --bundle` reads it offline, given a
+      # trusted root saved with `gh attestation trusted-root`.
       - name: Keep the attestation next to the files
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
