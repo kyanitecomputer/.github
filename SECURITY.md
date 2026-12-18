@@ -65,5 +65,15 @@ there first. Tell us as well if Kyanite software is affected.
 This policy is also Kyanite's coordinated vulnerability disclosure policy and
 contact point for the Cyber Resilience Act
 ([Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj)).
-Where the Act requires it, actively exploited vulnerabilities and severe
-incidents are notified to the designated CSIRT and ENISA.
+Actively exploited vulnerabilities and severe incidents affecting Kyanite
+software are notified to the designated CSIRT and ENISA within the Act's
+deadlines (Article 14):
+
+| Report | Actively exploited vulnerability | Severe incident |
+| ------ | -------------------------------- | --------------- |
+| Early warning | 24 hours after we become aware | 24 hours after we become aware |
+| Notification | 72 hours after we become aware | 72 hours after we become aware |
+| Final report | 14 days after a fix or mitigation is available | 1 month after the notification |
+
+Affected users are informed of the issue and of the fix or mitigation as soon
+as possible. Security fixes are free of charge.
