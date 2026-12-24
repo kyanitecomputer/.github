@@ -99,7 +99,11 @@ jobs:
               echo "#$pr: changes requested, skipping"
               continue
             fi
-            if grep -q "^github-actions\[bot\] APPROVED $HEAD_SHA$" <<<"$reviews"; then
+            # An approval of this head no longer counts once the merge base
+            # changed, such as when the PR joins a stack.
+            decision=$(gh pr view "$pr" --repo "$REPO" --json reviewDecision --jq .reviewDecision)
+            if [ "$decision" != REVIEW_REQUIRED ] &&
+              grep -q "^github-actions\[bot\] APPROVED $HEAD_SHA$" <<<"$reviews"; then
               echo "#$pr: already approved at $HEAD_SHA"
               continue
             fi
