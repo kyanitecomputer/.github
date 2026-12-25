@@ -1,11 +1,12 @@
 name: Approve
 
 # Reusable bot approval for repositories whose rulesets require one approving
-# review. Call it from a workflow_run trigger on the repository's CI workflow:
-# when every check on the PR head passed, the PR is from a maintainer on a
-# branch of the same repository and no reviewer requested changes, the
-# github-actions bot approves that head commit. Rulesets dismiss the approval
-# on the next push, so it always covers the commit CI tested.
+# review. Call it from a workflow_run trigger on every workflow with checks on
+# PRs: it looks only when one of them finishes, and the last one counts. When
+# every check on the PR head passed, the PR is from a maintainer on a branch of
+# the same repository and no reviewer requested changes, the github-actions bot
+# approves that head commit. Rulesets dismiss the approval on the next push, so
+# it always covers the commit CI tested.
 #
 # The repository (or org) must allow GitHub Actions to approve pull requests.
 
