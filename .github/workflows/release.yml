@@ -46,7 +46,8 @@ on:
         required: true
       dagger-function:
         description: >-
-          `dagger call` function and its flags; it must return a directory.
+          `dagger call` function and its flags; it must return a directory
+          without subdirectories.
           --revision <tagged commit> and `export --path dist` are appended.
         type: string
         required: true
@@ -135,6 +136,11 @@ jobs:
             echo "::error::the build exported no files"
             exit 1
           fi
+          # Release assets have no directories, and the publish job adds the bundle.
+          if [ -n "$(find . -mindepth 1 ! -type f -print -quit)" ] || [ -e provenance.intoto.jsonl ]; then
+            echo "::error::the build may export only plain files at the top level, none named provenance.intoto.jsonl"
+            exit 1
+          fi
           sums="$RUNNER_TEMP/SHA256SUMS"
           find . -type f -printf '%P\n' | LC_ALL=C sort | xargs -d '\n' sha256sum -- > "$sums"
           mv "$sums" SHA256SUMS
@@ -182,6 +188,12 @@ jobs:
           TAG: ${{ github.ref_name }}
           DRAFT: ${{ inputs.draft }}
         run: |
+          # The tag may have moved since the build job checked it.
+          commit="$(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq .sha)"
+          if [ "$commit" != "$GITHUB_SHA" ]; then
+            echo "::error::$TAG is at $commit now, but the files were built from $GITHUB_SHA"
+            exit 1
+          fi
           args=(--verify-tag --generate-notes --title "$TAG")
           if [ "$DRAFT" = true ]; then
             args+=(--draft)
