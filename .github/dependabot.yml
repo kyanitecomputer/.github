@@ -1,9 +1,13 @@
 version: 2
 updates:
+  # The cooldown keeps versions out that are pulled back within days. Security
+  # updates do not wait for it.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 14
     commit-message:
       prefix: ci
       include: scope
@@ -15,6 +19,8 @@ updates:
     directory: /tools
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 14
     commit-message:
       prefix: build
       include: scope
