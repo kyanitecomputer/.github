@@ -21,16 +21,20 @@ name: Release
 # function with no token beyond read access and hands the files over as a
 # workflow artifact. A second job, which never runs repository code, attests
 # them and creates a draft release holding the artifacts, SHA256SUMS and an
-# SPDX SBOM per file. Because the attestation is signed by this workflow, not
-# by the caller, the signing identity cannot be forged by editing the caller.
+# SPDX SBOM per file. The attestation names this workflow as its signer, not
+# the caller, so an edited caller cannot pass for it. The name alone also fits
+# a copy of this file altered on another ref, so the check has to name the
+# commit too: the one that the caller's workflow pins at the released tag.
 #
 # Check a download against the repository with
 #
 #   gh attestation verify <file> --repo <owner>/<repo> \
-#     --signer-workflow kyanitecomputer/.github/.github/workflows/release.yml
+#     --signer-workflow kyanitecomputer/.github/.github/workflows/release.yml \
+#     --signer-digest <sha>
 #
-# or offline with --bundle provenance.intoto.jsonl from the release plus
-# --custom-trusted-root trusted_root.jsonl, saved beforehand while online with
+# which the release notes give with the commit filled in, or offline with
+# --bundle provenance.intoto.jsonl from the release plus --custom-trusted-root
+# trusted_root.jsonl, saved beforehand while online with
 # `gh attestation trusted-root > trusted_root.jsonl`.
 #
 # The provenance covers what Dagger fetched at build time only as far as the
@@ -181,8 +185,24 @@ jobs:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: jq -c . "$BUNDLE" > dist/provenance.intoto.jsonl
 
+      # job.workflow_sha is the commit of this file, github.workflow_sha that
+      # of the caller. Running the command from the notes shows that it works
+      # before anybody reads it.
+      - name: Verify the way the release notes say
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SIGNER_SHA: ${{ job.workflow_sha }}
+        run: |
+          args="--repo $GH_REPO --signer-workflow kyanitecomputer/.github/.github/workflows/release.yml --signer-digest $SIGNER_SHA"
+          # shellcheck disable=SC2086 # the arguments hold no spaces
+          gh attestation verify "dist/$(head -n 1 dist/SHA256SUMS | cut -c 67-)" --bundle dist/provenance.intoto.jsonl $args
+          echo "args=$args" >> "$GITHUB_OUTPUT"
+
       - name: Create the release
         env:
+          VERIFY_ARGS: ${{ steps.verify.outputs.args }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
@@ -202,6 +222,6 @@ jobs:
           case "$TAG" in
             v0.* | *-*) args+=(--prerelease) ;;
           esac
-          notes="Verify a download with: gh attestation verify <file> --repo $GH_REPO --signer-workflow kyanitecomputer/.github/.github/workflows/release.yml"
+          notes="Verify a download with: gh attestation verify <file> $VERIFY_ARGS"
           mapfile -t files < <(find dist -type f | LC_ALL=C sort)
           gh release create "$TAG" "${args[@]}" --notes "$notes" "${files[@]}"
