@@ -161,6 +161,10 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    # The steps find the release by its tag, so two runs must not overlap.
+    concurrency:
+      group: release-${{ github.repository }}-${{ github.ref_name }}
+      cancel-in-progress: false
     permissions:
       contents: write
       id-token: write
@@ -208,20 +212,35 @@ jobs:
           TAG: ${{ github.ref_name }}
           DRAFT: ${{ inputs.draft }}
         run: |
+          set -euo pipefail
           # The tag may have moved since the build job checked it.
           commit="$(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq .sha)"
           if [ "$commit" != "$GITHUB_SHA" ]; then
             echo "::error::$TAG is at $commit now, but the files were built from $GITHUB_SHA"
             exit 1
           fi
-          args=(--verify-tag --generate-notes --title "$TAG")
-          if [ "$DRAFT" = true ]; then
-            args+=(--draft)
+          # Drafts count too: gh would add a second one for the same tag.
+          existing="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[]' |
+            jq -r --arg tag "$TAG" 'select(.tag_name == $tag) | .html_url')"
+          if [ -n "$existing" ]; then
+            echo "::error::there is a release for $TAG already, delete it first: ${existing//$'\n'/ }"
+            exit 1
           fi
+          args=(--draft --verify-tag --generate-notes --title "$TAG")
           # Pre-1.0 and pre-release tags are not stable.
           case "$TAG" in
             v0.* | *-*) args+=(--prerelease) ;;
           esac
           notes="Verify a download with: gh attestation verify <file> $VERIFY_ARGS"
           mapfile -t files < <(find dist -type f | LC_ALL=C sort)
-          gh release create "$TAG" "${args[@]}" --notes "$notes" "${files[@]}"
+          gh release create "$TAG" "${args[@]}" --notes "$notes"
+          # Leave no draft behind that lacks files.
+          trap 'gh release delete "$TAG" --yes || echo "::error::delete the incomplete draft of $TAG by hand"' EXIT
+          gh release upload "$TAG" "${files[@]}"
+          trap - EXIT
+          if [ "$DRAFT" != true ]; then
+            gh release edit "$TAG" --draft=false || {
+              echo "::error::$TAG has every file but may still be a draft: publish it by hand"
+              exit 1
+            }
+          fi
