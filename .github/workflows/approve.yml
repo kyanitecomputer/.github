@@ -21,6 +21,13 @@ on:
         description: Space-separated check names that do not gate approval (advisory reviews)
         type: string
         default: CodeRabbit
+      required-checks:
+        description: >-
+          Check names, one per line, that must exist and have succeeded.
+          Without them a workflow that never started goes unnoticed when
+          another one passes.
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -47,6 +54,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           MAINTAINERS: ${{ inputs.maintainers }}
           IGNORE: ${{ inputs.ignore-checks }}
+          REQUIRED: ${{ inputs.required-checks }}
         run: |
           set -euo pipefail
           if [ "$HEAD_REPO" != "$REPO" ]; then
@@ -59,18 +67,30 @@ jobs:
           # advisory ones, must have finished green.
           # A rerun or a cancelled duplicate leaves several runs of one check
           # on the same commit; only the newest of each counts.
-          pending=$(gh api --paginate "repos/$REPO/commits/$HEAD_SHA/check-runs" --jq '.check_runs[]' |
-            jq -rs --arg run "$RUN_URL" --argjson ignore "$ignore" '
+          checks=$(gh api --paginate "repos/$REPO/commits/$HEAD_SHA/check-runs" --jq '.check_runs[]' |
+            jq -cs --arg run "$RUN_URL" '
               map(select((.html_url // "") | startswith($run) | not))
-              | group_by([.app.id, .name]) | map(max_by(.id)) | .[]
+              | group_by([.app.id, .name]) | map(max_by(.id))')
+          pending=$(jq -r --argjson ignore "$ignore" '
+              .[]
               | select(.name as $n | $ignore | index($n) | not)
               | select(.status != "completed" or (.conclusion as $c | ["success", "neutral", "skipped"] | index($c) | not))
-              | "\(.name): \(.status) \(.conclusion)"')
+              | "\(.name): \(.status) \(.conclusion)"' <<<"$checks")
           pending+=$(gh api "repos/$REPO/commits/$HEAD_SHA/status" --jq '.statuses[]' |
             jq -r --argjson ignore "$ignore" '
               select(.context as $n | $ignore | index($n) | not)
               | select(.state != "success")
               | "\(.context): \(.state)"')
+          # Skipped does not do here: a required check has to have run.
+          missing=$(jq -r --arg required "$REQUIRED" '
+              (map(select(.conclusion == "success") | .name)) as $passed
+              | $required | split("\n") | map(gsub("^\\s+|\\s+$"; "") | select(length > 0)) | . - $passed | .[]
+              | "\(.): required, but it did not succeed"' <<<"$checks")
+          if [ -n "$missing" ]; then
+            echo "required checks are missing on $HEAD_SHA:"
+            echo "$missing"
+            exit 0
+          fi
           if [ -n "$pending" ]; then
             echo "not all checks passed on $HEAD_SHA:"
             echo "$pending"

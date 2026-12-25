@@ -19,3 +19,10 @@ jobs:
       pull-requests: write
       statuses: read
     uses: ./.github/workflows/approve.yml
+    with:
+      required-checks: |
+        actionlint
+        codeql / analyze
+        go / golangci-lint
+        go / lint
+        go / test

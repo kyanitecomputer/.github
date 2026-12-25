@@ -19,3 +19,8 @@ jobs:
       pull-requests: write
       statuses: read
     uses: kyanitecomputer/.github/.github/workflows/approve.yml@main
+    # The checks CI puts on a pull request, one per line. Without them a CI
+    # that never started goes unnoticed when another workflow passes.
+    # with:
+    #   required-checks: |
+    #     ci
