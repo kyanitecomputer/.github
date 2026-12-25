@@ -1,11 +1,11 @@
 name: Approve
 
-# Bot approval for this repository's own PRs once CI passed.
+# Bot approval for this repository's own PRs once CI and CodeQL passed.
 # workflow_run only fires for workflows on the default branch.
 
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, CodeQL]
     types: [completed]
 
 permissions:
