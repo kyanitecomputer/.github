@@ -14,7 +14,7 @@ name: Release
 #         attestations: write
 #       uses: kyanitecomputer/.github/.github/workflows/release.yml@<sha>
 #       with:
-#         dagger-version: "0.21.9"
+#         dagger-version: "1.0.0"
 #         dagger-function: image --target gigabyte-mj11-ec1-bmc
 #
 # The tag must point into the default branch. The build job runs the Dagger
@@ -131,6 +131,10 @@ jobs:
             sha256sum -c SHA256SUMS
             rm SHA256SUMS
           fi
+          if [ -z "$(find . -type f -print -quit)" ]; then
+            echo "::error::the build exported no files"
+            exit 1
+          fi
           sums="$RUNNER_TEMP/SHA256SUMS"
           find . -type f -printf '%P\n' | LC_ALL=C sort | xargs -d '\n' sha256sum -- > "$sums"
           mv "$sums" SHA256SUMS
@@ -141,6 +145,7 @@ jobs:
           name: release
           path: dist
           if-no-files-found: error
+          include-hidden-files: true # SHA256SUMS lists them
           retention-days: 7
 
   publish:
