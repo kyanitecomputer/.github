@@ -1,7 +1,11 @@
 # actionlint 1.7.12 predates the job.workflow_* properties (GitHub changelog,
-# September 2026) that go.yml uses to fetch golangci.yml at its own commit.
+# September 2026) that go.yml uses to fetch golangci.yml at its own commit and
+# release.yml to name its own commit as the signer.
 # Drop this once a release knows them.
 paths:
   .github/workflows/go.yml:
+    ignore:
+      - 'property "workflow_(repository|sha)" is not defined in object type \{check_run_id: number'
+  .github/workflows/release.yml:
     ignore:
       - 'property "workflow_(repository|sha)" is not defined in object type \{check_run_id: number'
